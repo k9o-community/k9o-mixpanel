@@ -45,7 +45,7 @@ export const manifest: Manifest & ListingExtension = {
   manifest_version: MANIFEST_VERSION_V2_LAUNCH,
   slug: "mixpanel",
   name: "Mixpanel",
-  version: "1.1.2",
+  version: "1.1.4",
   publisher: { name: "Kilimanjaro", url: "https://kilimanjaro.dev" },
   description:
     "Mixpanel event analytics in Pathmaker Workflows: track events + people profile updates. Events go to Mixpanel's US ingestion host (api.mixpanel.com).",

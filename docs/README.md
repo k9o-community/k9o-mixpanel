@@ -6,75 +6,17 @@ This page is for evaluators, integrators and operators. For tasks in order, read
 
 ## Contents
 
-1. [What it does and does not do](#1-what-it-does-and-does-not-do)
-2. [Requirements](#2-requirements)
-3. [Placeholders](#3-placeholders)
+1. [Quick start](#1-quick-start)
+2. [What it does and does not do](#2-what-it-does-and-does-not-do)
+3. [Requirements](#3-requirements)
 4. [Install and configure](#4-install-and-configure)
-5. [Quick start](#5-quick-start)
+5. [Troubleshooting](#5-troubleshooting)
 6. [What it stores and where it sends data](#6-what-it-stores-and-where-it-sends-data)
 7. [Limits](#7-limits)
-8. [Troubleshooting](#8-troubleshooting)
+8. [Placeholders](#8-placeholders)
 9. [Where to go next](#9-where-to-go-next)
 
-## 1. What it does and does not do
-
-It does:
-
-- Declare three functions: `track_event`, `people_set` and `people_increment`. Each takes a JSON payload and returns `{ "ok": boolean, "raw": string }`.
-- Send `track_event` to Mixpanel as `POST https://api.mixpanel.com/track`: one event with its properties, the distinct id, a time and the project token.
-- Send `people_set` and `people_increment` to Mixpanel as `POST https://api.mixpanel.com/engage`, as `$set` and `$add` on one people profile.
-- Take the Mixpanel project token in every call, and write it into the request. The extension stores it nowhere.
-- Send every request to the US ingestion host. A call that carries a `region` field is refused with `MIXPANEL_VALIDATION_ERROR` and sends nothing.
-- Report `ok: true` only when Mixpanel answers with a 2xx status and the body `1`.
-- Return a Mixpanel refusal (a non-2xx status, or a body other than `1`) as `ok: false` with Mixpanel's body in `raw`. It does not throw for that.
-
-It does not:
-
-- Choose a region. The region is fixed at `us`. No install setting, no call field and no project setting changes it. The manifest grants the host `api-eu.mixpanel.com`, and no code path sends to it. The extension makes no EU data-residency claim.
-- Hold a credential. The manifest declares no `requires` entry and no Vault secret. The project token is an identifier you pass in each call.
-- Pull data from Mixpanel. It has no cohort sync, no export, no query and no read of any Mixpanel record.
-- Stream events on its own. It sends nothing until a caller invokes one of the three functions. It subscribes to no Gate event, no webhook and no schedule.
-- Send group (B2B company) profile updates, `$unset`, `$append`, `$set_once`, `$delete`, identity merges or alias calls. The three operations above are the whole surface.
-- Send in bulk. Each call sends one event or one profile update. It does not call Mixpanel's `/import` endpoint.
-- Retry. A failed send is reported once; the caller decides whether to call again.
-- Create tables, write audit events, cache a result or keep any record of a call.
-- Register a route. The manifest declares the prefix `/api/mixpanel`, `openapi.yaml` lists no paths, and the package registers no route handler. Only the three functions are callable.
-- Show a Console page. The manifest declares no Console surface.
-- Install or uninstall through a handler. The package's `install` function always refuses, and nothing registers it.
-
-## 2. Requirements
-
-| Need | Detail |
-|---|---|
-| Project | A project with the extension installed (version `1.1.1`). |
-| Mixpanel project token | The token of the Mixpanel project that receives the data: 8 to 64 letters and digits. The caller supplies it in each call. |
-| Egress | The platform's egress must allow `api.mixpanel.com` for the project. The manifest grants `api.mixpanel.com` and `api-eu.mixpanel.com` under `egress.fetch`. |
-| Permissions | The manifest declares `documents.read` on `*`, `collections.read` on `*` and `egress.fetch` for the two hosts. The code reads no document and no collection. |
-| Runtime | Three sandbox functions on the `bun` runtime, entry point `src/background.ts`. |
-| Vault | No Vault secret. The extension declares none. |
-
-## 3. Placeholders
-
-| Placeholder | Meaning |
-|---|---|
-| `<event-name>` | The name of the event to send, for example a name your analytics plan uses. |
-| `<distinct-id>` | The Mixpanel distinct id of the person the event or profile belongs to. |
-| `<plan-name>`, `<display-name>` | Example property values. |
-| `MIXPANEL_PROJECT_TOKEN` | An environment variable name that holds your Mixpanel project token in the snippets. |
-
-## 4. Install and configure
-
-The extension has one setting and it is fixed.
-
-| Name | Type | Default | Allowed range | What changes when it is set |
-|---|---|---|---|---|
-| `region` | string | `us` | `us` only in effect | Nothing. The code reads no install setting and no request value. No install can change it. |
-
-A `region` field in a call is refused. A `region` in an install setting is not read.
-
-The project token is not a setting. Pass it as `projectToken` in each call.
-
-## 5. Quick start
+## 1. Quick start
 
 The extension has no quick start that runs from a clean project, because every call needs a gateway, an installed extension and a Mixpanel project of your own.
 
@@ -88,7 +30,9 @@ The first task of the [usage guide](usage-guide.md) sends one event. The gateway
 
 ### Example
 
-This builds the payload for the function `track_event` and reads its result. The gateway supplies the way to invoke the function.
+This builds the payload for the function `track_event` and reads its result. The gateway supplies the way to invoke the function. It is `snippets/illustrative/track-event.ts`.
+
+Illustrative: shows the shape of the call. Replace the placeholders for your project.
 
 ```ts
 // The payload for the function `track_event`, and the handling of its result.
@@ -137,6 +81,72 @@ export { interpret, interpretError };
 
 For tasks in order, read the [usage guide](usage-guide.md). For ready-to-adapt code, see the [snippets](snippets/illustrative/).
 
+## 2. What it does and does not do
+
+It does:
+
+- Declare three functions: `track_event`, `people_set` and `people_increment`. Each takes a JSON payload and returns `{ "ok": boolean, "raw": string }`.
+- Send `track_event` to Mixpanel as `POST https://api.mixpanel.com/track`: one event with its properties, the distinct id, a time and the project token.
+- Send `people_set` and `people_increment` to Mixpanel as `POST https://api.mixpanel.com/engage`, as `$set` and `$add` on one people profile.
+- Take the Mixpanel project token in every call, and write it into the request. The extension stores it nowhere.
+- Send every request to the US ingestion host. A call that carries a `region` field is refused with `MIXPANEL_VALIDATION_ERROR` and sends nothing.
+- Report `ok: true` only when Mixpanel answers with a 2xx status and the body `1`.
+- Return a Mixpanel refusal (a non-2xx status, or a body other than `1`) as `ok: false` with Mixpanel's body in `raw`. It does not throw for that.
+
+It does not:
+
+- Choose a region. The region is fixed at `us`. No install setting, no call field and no project setting changes it. The manifest grants the host `api-eu.mixpanel.com`, and no code path sends to it. The extension makes no EU data-residency claim.
+- Hold a credential. The manifest declares no `requires` entry and no Vault secret. The project token is an identifier you pass in each call.
+- Pull data from Mixpanel. It has no cohort sync, no export, no query and no read of any Mixpanel record.
+- Stream events on its own. It sends nothing until a caller invokes one of the three functions. It subscribes to no Gate event, no webhook and no schedule.
+- Send group (B2B company) profile updates, `$unset`, `$append`, `$set_once`, `$delete`, identity merges or alias calls. The three operations above are the whole surface.
+- Send in bulk. Each call sends one event or one profile update. It does not call Mixpanel's `/import` endpoint.
+- Retry. A failed send is reported once; the caller decides whether to call again.
+- Create tables, write audit events, cache a result or keep any record of a call.
+- Register a route. The manifest declares the prefix `/api/mixpanel`, `openapi.yaml` lists no paths, and the package registers no route handler. Only the three functions are callable.
+- Show a Console page. The manifest declares no Console surface.
+- Install or uninstall through a handler. The package's `install` function always refuses, and nothing registers it.
+
+## 3. Requirements
+
+| Need | Detail |
+|---|---|
+| Project | A project with the extension installed (version `1.1.1`). |
+| Mixpanel project token | The token of the Mixpanel project that receives the data: 8 to 64 letters and digits. The caller supplies it in each call. |
+| Egress | The platform's egress must allow `api.mixpanel.com` for the project. The manifest grants `api.mixpanel.com` and `api-eu.mixpanel.com` under `egress.fetch`. |
+| Permissions | The manifest declares `documents.read` on `*`, `collections.read` on `*` and `egress.fetch` for the two hosts. The code reads no document and no collection. |
+| Runtime | Three sandbox functions on the `bun` runtime, entry point `src/background.ts`. |
+| Vault | No Vault secret. The extension declares none. |
+
+## 4. Install and configure
+
+The extension has one setting and it is fixed.
+
+| Name | Type | Default | Allowed range | What changes when it is set |
+|---|---|---|---|---|
+| `region` | string | `us` | `us` only in effect | Nothing. The code reads no install setting and no request value. No install can change it. |
+
+A `region` field in a call is refused. A `region` in an install setting is not read.
+
+The project token is not a setting. Pass it as `projectToken` in each call.
+
+## 5. Troubleshooting
+
+| You see | Cause | Fix |
+|---|---|---|
+| `MIXPANEL_VALIDATION_ERROR`, message ends `region is install configuration and must not be sent in the call.` | The payload has a `region` field, even an empty one. | Remove `region`. Every call goes to the US host. |
+| `MIXPANEL_VALIDATION_ERROR`, message `<op>: projectToken is required (8-64 letters and digits).` | `projectToken` is missing, is not a string, or has a character other than a letter or digit. | Pass the token as it appears in Mixpanel's project settings. |
+| `MIXPANEL_VALIDATION_ERROR`, message `track: properties must not contain 'token'; pass it as projectToken.` | The `properties` object has a `token` key. | Remove it and pass `projectToken`. |
+| `MIXPANEL_VALIDATION_ERROR`, message `... distinctId is required.` | `distinctId` is missing or blank. | Send a non-blank `distinctId`. |
+| `MIXPANEL_VALIDATION_ERROR`, message `track: event is required.` | `event` is missing or blank. | Send a non-blank `event`. |
+| `MIXPANEL_VALIDATION_ERROR`, message `peopleIncrement: property '<name>' must be a finite number (got <type>).` | A value in `properties` is not a finite number. | Send numbers only. |
+| `MIXPANEL_EGRESS_FAILED` | The platform's egress refused the send or the request failed. The message names the failure kind and says the host must be allowed for the project. | Allow `api.mixpanel.com` for the project. Call again. |
+| `ok: false` and `raw` is `0` | Mixpanel answered 200 with `0`: it did not accept the payload. | Check the token and the payload against Mixpanel's ingestion rules. |
+| `ok: false` and `raw` holds a Mixpanel message | Mixpanel answered with a non-2xx status. | Read `raw`. The extension does not interpret it. |
+| `ok: true` but the event is not in the Mixpanel project | The token belongs to a different Mixpanel project, or the project is in another region. | Use the token of the project that receives the data. The extension sends to the US host only. |
+| Data for an EU Mixpanel project does not arrive | The extension cannot send to the EU host. | Use a US-region Mixpanel project. |
+| An error that is not a `MIXPANEL_*` code from `people_increment` when `properties` is absent | The function reads `properties` as an object and fails before it validates. | Always send `properties` to `people_increment`. |
+
 ## 6. What it stores and where it sends data
 
 **Stored.** The extension has no migration and creates no table. It writes no audit event, keeps no cache and sets no retention period, because it keeps nothing. The project token and the event data exist only inside the request that is sent.
@@ -167,22 +177,14 @@ Mixpanel keeps what it receives under its own terms and retention. The extension
 
 Limits that Mixpanel applies to its own ingestion are Mixpanel's, and the extension does not repeat them.
 
-## 8. Troubleshooting
+## 8. Placeholders
 
-| You see | Cause | Fix |
-|---|---|---|
-| `MIXPANEL_VALIDATION_ERROR`, message ends `region is install configuration and must not be sent in the call.` | The payload has a `region` field, even an empty one. | Remove `region`. Every call goes to the US host. |
-| `MIXPANEL_VALIDATION_ERROR`, message `<op>: projectToken is required (8-64 letters and digits).` | `projectToken` is missing, is not a string, or has a character other than a letter or digit. | Pass the token as it appears in Mixpanel's project settings. |
-| `MIXPANEL_VALIDATION_ERROR`, message `track: properties must not contain 'token'; pass it as projectToken.` | The `properties` object has a `token` key. | Remove it and pass `projectToken`. |
-| `MIXPANEL_VALIDATION_ERROR`, message `... distinctId is required.` | `distinctId` is missing or blank. | Send a non-blank `distinctId`. |
-| `MIXPANEL_VALIDATION_ERROR`, message `track: event is required.` | `event` is missing or blank. | Send a non-blank `event`. |
-| `MIXPANEL_VALIDATION_ERROR`, message `peopleIncrement: property '<name>' must be a finite number (got <type>).` | A value in `properties` is not a finite number. | Send numbers only. |
-| `MIXPANEL_EGRESS_FAILED` | The platform's egress refused the send or the request failed. The message names the failure kind and says the host must be allowed for the project. | Allow `api.mixpanel.com` for the project. Call again. |
-| `ok: false` and `raw` is `0` | Mixpanel answered 200 with `0`: it did not accept the payload. | Check the token and the payload against Mixpanel's ingestion rules. |
-| `ok: false` and `raw` holds a Mixpanel message | Mixpanel answered with a non-2xx status. | Read `raw`. The extension does not interpret it. |
-| `ok: true` but the event is not in the Mixpanel project | The token belongs to a different Mixpanel project, or the project is in another region. | Use the token of the project that receives the data. The extension sends to the US host only. |
-| Data for an EU Mixpanel project does not arrive | The extension cannot send to the EU host. | Use a US-region Mixpanel project. |
-| An error that is not a `MIXPANEL_*` code from `people_increment` when `properties` is absent | The function reads `properties` as an object and fails before it validates. | Always send `properties` to `people_increment`. |
+| Placeholder | Meaning |
+|---|---|
+| `<event-name>` | The name of the event to send, for example a name your analytics plan uses. |
+| `<distinct-id>` | The Mixpanel distinct id of the person the event or profile belongs to. |
+| `<plan-name>`, `<display-name>` | Example property values. |
+| `MIXPANEL_PROJECT_TOKEN` | An environment variable name that holds your Mixpanel project token in the snippets. |
 
 ## 9. Where to go next
 
