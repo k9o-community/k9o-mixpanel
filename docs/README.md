@@ -30,56 +30,19 @@ The first task of the [usage guide](usage-guide.md) sends one event. The gateway
 
 ### Example
 
-This builds the payload for the function `track_event` and reads its result. The gateway supplies the way to invoke the function. It is `snippets/illustrative/track-event.ts`.
+Send one event. The gateway supplies the way to invoke the function. The full code with error handling is in `snippets/illustrative/track-event.ts`.
 
 Illustrative: shows the shape of the call. Replace the placeholders for your project.
 
 ```ts
-// The payload for the function `track_event`, and the handling of its result.
-// The gateway supplies the way to invoke the function. This file shows the payload and the result only.
+// payload for track_event
+{ projectToken: "<project-token>", event: "<event-name>", distinctId: "<distinct-id>", properties: { plan: "<plan-name>" } }
 
-type TrackEventPayload = {
-  projectToken: string; // 8 to 64 letters and digits; the Mixpanel project token
-  event: string; // not empty
-  distinctId: string; // not empty
-  properties?: Record<string, unknown>; // must not contain a key named "token"
-  time?: number; // seconds since the Unix epoch; defaults to the time of the call
-};
-
-type MixpanelResponse = { ok: boolean; raw: string };
-
-const payload: TrackEventPayload = {
-  projectToken: process.env["MIXPANEL_PROJECT_TOKEN"] ?? "",
-  event: "<event-name>",
-  distinctId: "<distinct-id>",
-  properties: { plan: "<plan-name>" },
-};
-
-function interpret(result: MixpanelResponse): void {
-  if (result.ok) {
-    console.log("Mixpanel accepted the event.");
-  } else {
-    // ok is false when Mixpanel answered with a non-2xx status or a body other than 1.
-    console.error("Mixpanel did not accept the event:", result.raw);
-  }
-}
-
-// A refusal arrives as an error with a code.
-function interpretError(error: { code?: string; message?: string }): void {
-  if (error.code === "MIXPANEL_VALIDATION_ERROR") {
-    console.error("The payload was refused, nothing was sent:", error.message);
-  } else if (error.code === "MIXPANEL_EGRESS_FAILED") {
-    console.error("The platform could not send to the ingestion host:", error.message);
-  } else {
-    console.error(error.code, error.message);
-  }
-}
-
-console.log(JSON.stringify(payload));
-export { interpret, interpretError };
+// answer
+{ ok: true, raw: "1" }
 ```
 
-For tasks in order, read the [usage guide](usage-guide.md). For ready-to-adapt code, see the [snippets](snippets/illustrative/).
+For tasks in order, read the [usage guide](usage-guide.md). For more code, see the [snippets](snippets/illustrative/).
 
 ## 2. What it does and does not do
 
