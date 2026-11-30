@@ -1,0 +1,28 @@
+openapi: "3.1.0"
+info:
+  title: Mixpanel extension
+  description: |
+    Mixpanel event analytics: track events and $set / $add people profile updates through Mixpanel's US ingestion host (api.mixpanel.com).
+
+    This package registers no HTTP routes, so `paths` is empty. It is served as sandbox functions,
+    which the platform invokes by name from Workflows (see `x-k9o-functions`).
+  version: "1.1.1"
+
+paths: {}
+
+x-k9o-functions:
+  - name: track_event
+    runtime: bun
+    tier: sandbox
+    entry_point: src/background.ts
+    description: Sends one named event with properties to Mixpanel's US ingestion host.
+  - name: people_set
+    runtime: bun
+    tier: sandbox
+    entry_point: src/background.ts
+    description: Sets people profile properties ($set) for one distinct id through Mixpanel's US ingestion host.
+  - name: people_increment
+    runtime: bun
+    tier: sandbox
+    entry_point: src/background.ts
+    description: Increments numeric people profile counters ($add) for one distinct id through Mixpanel's US ingestion host.
